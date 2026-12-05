@@ -1,6 +1,6 @@
 # Linear API coverage ledger
 
-Generated from current local sources and upstream Linear SDK commit `2440c73`.
+Generated from current local sources and upstream Linear SDK commit `63a5eab`.
 
 Sources (paths relative to the upstream Linear SDK checkout):
 
