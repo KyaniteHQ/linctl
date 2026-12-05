@@ -3965,7 +3965,7 @@ func (v *DocumentCreateDocumentCreateDocumentPayloadDocument) __premarshalJSON()
 
 // DocumentCreateResponse is returned by DocumentCreate on success.
 type DocumentCreateResponse struct {
-	// Creates a document in a project, issue, or release, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
+	// Creates a document in a project, team, issue, or release, as a page under another document with parentDocumentId, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
 	DocumentCreate DocumentCreateDocumentCreateDocumentPayload `json:"documentCreate"`
 }
 
