@@ -1,6 +1,6 @@
 # Linear API coverage ledger
 
-Generated from current local sources and upstream Linear SDK commit `2440c73`.
+Generated from current local sources and upstream Linear SDK commit `b797096`.
 
 Sources (paths relative to the upstream Linear SDK checkout):
 
@@ -16,9 +16,9 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 
 | Surface | Total | Covered/exposed | Classified |
 | --- | ---: | ---: | ---: |
-| Upstream SDK root methods with generated local operations | 491 | 165 | 491 |
-| Upstream Query root fields used by generated local operations | 160 | 113 | 160 |
-| Upstream Mutation root fields used by generated local operations | 339 | 52 | 339 |
+| Upstream SDK root methods with generated local operations | 507 | 165 | 507 |
+| Upstream Query root fields used by generated local operations | 167 | 113 | 167 |
+| Upstream Mutation root fields used by generated local operations | 351 | 52 | 351 |
 | Local generated Go operations declared in GraphQL files | 318 | 318 | 318 |
 | Domain-map command entries, planned and blocked included (Covered/exposed: implemented) | 438 | 333 | 438 |
 
@@ -132,12 +132,16 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `createRoadmapToProject` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `createTeam` | method | generated_operation | local GraphQL operation uses this root |
 | `createTeamMembership` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `createTeamPinnedResource` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `createTeamResourceSection` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `createTemplate` | method | generated_operation | local GraphQL operation uses this root |
 | `createTimeSchedule` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `createTriageResponsibility` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `createViewPreferences` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `createWebhook` | method | intentionally_excluded | admin/auth/internal integration surface outside ordinary agent CLI |
 | `createWorkflowState` | method | generated_operation | local GraphQL operation uses this root |
+| `createWorkspacePinnedResource` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `createWorkspaceResourceSection` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `customView` | method | generated_operation | local GraphQL operation uses this root |
 | `customViewHasSubscribers` | method | generated_operation | local GraphQL operation uses this root |
 | `customViews` | method | generated_operation | local GraphQL operation uses this root |
@@ -206,11 +210,15 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `deleteTeamCycles` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteTeamKey` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteTeamMembership` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `deleteTeamPinnedResource` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `deleteTeamResourceSection` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteTemplate` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteTimeSchedule` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteTriageResponsibility` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteViewPreferences` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `deleteWebhook` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `deleteWorkspacePinnedResource` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `deleteWorkspaceResourceSection` | method | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `dependencyPackageMetadata` | method | safe_candidate | read operation may fit future CLI coverage |
 | `document` | method | generated_operation | local GraphQL operation uses this root |
 | `documentContentHistory` | method | blocked_needs_design | content, thread, and archive payload reads can expose body/blob data; needs explicit opt-in projection before CLI exposure |
@@ -413,6 +421,8 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `team` | method | generated_operation | local GraphQL operation uses this root |
 | `teamMembership` | method | generated_operation | local GraphQL operation uses this root |
 | `teamMemberships` | method | generated_operation | local GraphQL operation uses this root |
+| `teamPinnedResources` | method | accepted_gap | repo-planned or likely useful CLI domain |
+| `teamResourceSections` | method | accepted_gap | repo-planned or likely useful CLI domain |
 | `teams` | method | generated_operation | local GraphQL operation uses this root |
 | `template` | method | generated_operation | local GraphQL operation uses this root |
 | `templateSearch` | method | safe_candidate | read operation may fit future CLI coverage |
@@ -488,6 +498,8 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `updateRoadmapToProject` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `updateTeam` | method | generated_operation | local GraphQL operation uses this root |
 | `updateTeamMembership` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `updateTeamPinnedResource` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `updateTeamResourceSection` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `updateTemplate` | method | generated_operation | local GraphQL operation uses this root |
 | `updateTimeSchedule` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `updateTriageResponsibility` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
@@ -497,6 +509,8 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `updateViewPreferences` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `updateWebhook` | method | intentionally_excluded | admin/auth/internal integration surface outside ordinary agent CLI |
 | `updateWorkflowState` | method | generated_operation | local GraphQL operation uses this root |
+| `updateWorkspacePinnedResource` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `updateWorkspaceResourceSection` | method | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `usageAlert` | method | safe_candidate | read operation may fit future CLI coverage |
 | `usageAlerts` | method | safe_candidate | read operation may fit future CLI coverage |
 | `user` | method | generated_operation | local GraphQL operation uses this root |
@@ -517,6 +531,8 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `webhooks` | method | intentionally_excluded | admin/auth/internal integration surface outside ordinary agent CLI |
 | `workflowState` | method | generated_operation | local GraphQL operation uses this root |
 | `workflowStates` | method | generated_operation | local GraphQL operation uses this root |
+| `workspacePinnedResources` | getter | safe_candidate | read operation may fit future CLI coverage |
+| `workspaceResourceSections` | getter | safe_candidate | read operation may fit future CLI coverage |
 
 ## Upstream Query Root Fields
 
@@ -660,6 +676,8 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `team` | `Team!` | generated_operation | root field used by local GraphQL operation |
 | `teamMembership` | `TeamMembership!` | generated_operation | root field used by local GraphQL operation |
 | `teamMemberships` | `TeamMembershipConnection!` | generated_operation | root field used by local GraphQL operation |
+| `teamPinnedResources` | `[TeamPinnedResource!]!` | accepted_gap | repo-planned or likely useful CLI domain |
+| `teamResourceSections` | `[TeamResourceSection!]!` | accepted_gap | repo-planned or likely useful CLI domain |
 | `teams` | `TeamConnection!` | generated_operation | root field used by local GraphQL operation |
 | `template` | `Template!` | generated_operation | root field used by local GraphQL operation |
 | `templateSearch` | `[Template!]!` | safe_candidate | read operation may fit future CLI coverage |
@@ -671,6 +689,9 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `triageResponsibility` | `TriageResponsibility!` | generated_operation | root field used by local GraphQL operation |
 | `usageAlert` | `UsageAlert!` | safe_candidate | read operation may fit future CLI coverage |
 | `usageAlerts` | `UsageAlertConnection!` | safe_candidate | read operation may fit future CLI coverage |
+| `usageCreditBalance` | `UsageCreditBalance!` | safe_candidate | read operation may fit future CLI coverage |
+| `usageSessions` | `UsageSessionSpendConnection!` | intentionally_excluded | admin/auth/internal integration surface outside ordinary agent CLI |
+| `usageSpend` | `UsageSpendConnection!` | safe_candidate | read operation may fit future CLI coverage |
 | `user` | `User!` | generated_operation | root field used by local GraphQL operation |
 | `userSessions` | `[AuthenticationSessionResponse!]!` | intentionally_excluded | admin/auth/internal integration surface outside ordinary agent CLI |
 | `userSettings` | `UserSettings!` | generated_operation | root field used by local GraphQL operation |
@@ -682,6 +703,8 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `webhooks` | `WebhookConnection!` | intentionally_excluded | admin/auth/internal integration surface outside ordinary agent CLI |
 | `workflowState` | `WorkflowState!` | generated_operation | root field used by local GraphQL operation |
 | `workflowStates` | `WorkflowStateConnection!` | generated_operation | root field used by local GraphQL operation |
+| `workspacePinnedResources` | `[WorkspacePinnedResource!]!` | safe_candidate | read operation may fit future CLI coverage |
+| `workspaceResourceSections` | `[WorkspaceResourceSection!]!` | safe_candidate | read operation may fit future CLI coverage |
 
 ## Upstream Mutation Root Fields
 
@@ -990,6 +1013,12 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `teamMembershipCreate` | `TeamMembershipPayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `teamMembershipDelete` | `DeletePayload!` | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
 | `teamMembershipUpdate` | `TeamMembershipPayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `teamPinnedResourceCreate` | `TeamPinnedResourcePayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `teamPinnedResourceDelete` | `DeletePayload!` | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `teamPinnedResourceUpdate` | `TeamPinnedResourcePayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `teamResourceSectionCreate` | `TeamResourceSectionPayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `teamResourceSectionDelete` | `DeletePayload!` | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `teamResourceSectionUpdate` | `TeamResourceSectionPayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `teamUnarchive` | `TeamArchivePayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `teamUpdate` | `TeamPayload!` | generated_operation | root field used by local GraphQL operation |
 | `templateCreate` | `TemplatePayload!` | generated_operation | root field used by local GraphQL operation |
@@ -1026,6 +1055,12 @@ Status vocabulary is surface-specific: upstream SDK/root tables use `generated_o
 | `workflowStateArchive` | `WorkflowStateArchivePayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
 | `workflowStateCreate` | `WorkflowStatePayload!` | generated_operation | root field used by local GraphQL operation |
 | `workflowStateUpdate` | `WorkflowStatePayload!` | generated_operation | root field used by local GraphQL operation |
+| `workspacePinnedResourceCreate` | `WorkspacePinnedResourcePayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `workspacePinnedResourceDelete` | `DeletePayload!` | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `workspacePinnedResourceUpdate` | `WorkspacePinnedResourcePayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `workspaceResourceSectionCreate` | `WorkspaceResourceSectionPayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
+| `workspaceResourceSectionDelete` | `DeletePayload!` | blocked_needs_design | destructive or access-changing operation needs explicit safety model |
+| `workspaceResourceSectionUpdate` | `WorkspaceResourceSectionPayload!` | blocked_needs_design | write operation needs guarded target semantics before exposure |
 
 ## Local Generated Go Operations
 

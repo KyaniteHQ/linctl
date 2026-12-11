@@ -2591,7 +2591,7 @@ type CustomerNeedMetadataFields struct {
 	ArchivedAt *string `json:"archivedAt"`
 	// Whether the customer need is important or not. 0 = Not important, 1 = Important.
 	Priority float64 `json:"priority"`
-	// The URL of the source attachment linked to this need, if any. Returns the URL from either the issue attachment or project attachment. Null if the need has no attached source.
+	// The URL of the source attachment linked to this need, if any. Prefers the request-owned source, otherwise returns the issue or project attachment URL. Null if the need has no attached source.
 	Url *string `json:"url"`
 	// The customer organization this need belongs to. Null if the need has not yet been associated with a customer.
 	Customer *CustomerNeedMetadataFieldsCustomer `json:"customer"`
@@ -2707,7 +2707,7 @@ type CustomerNeedSummaryFields struct {
 	Body *string `json:"body"`
 	// The effective Markdown content shown for this customer need. Returns the manually stored body when present, otherwise falls back to content extracted from the source attachment. Null if no content is available.
 	Content *string `json:"content"`
-	// The URL of the source attachment linked to this need, if any. Returns the URL from either the issue attachment or project attachment. Null if the need has no attached source.
+	// The URL of the source attachment linked to this need, if any. Prefers the request-owned source, otherwise returns the issue or project attachment URL. Null if the need has no attached source.
 	Url *string `json:"url"`
 	// The customer organization this need belongs to. Null if the need has not yet been associated with a customer.
 	Customer *CustomerNeedSummaryFieldsCustomer `json:"customer"`
@@ -3965,7 +3965,7 @@ func (v *DocumentCreateDocumentCreateDocumentPayloadDocument) __premarshalJSON()
 
 // DocumentCreateResponse is returned by DocumentCreate on success.
 type DocumentCreateResponse struct {
-	// Creates a document in a project, issue, or release, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
+	// Creates a document in a project, team, issue, or release, as a page under another document with parentDocumentId, or in your private documents with personalUserId, with optional initial Markdown content. The returned document includes its assigned UUID and metadata; select content to read the resulting body.
 	DocumentCreate DocumentCreateDocumentCreateDocumentPayload `json:"documentCreate"`
 }
 
