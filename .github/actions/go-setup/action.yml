@@ -10,6 +10,7 @@ inputs:
 runs:
   using: composite
   steps:
+    - uses: lockyer-labs/github-actions-hacks/sysctl@d8c6ba0b4215f5e1ea7df10ac4958cfa3df7c289 # main, sysctl is unreleased
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
         go-version-file: go.mod
