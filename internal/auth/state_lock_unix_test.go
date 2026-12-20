@@ -62,33 +62,29 @@ func Test_lockStateFile_reports_context_and_non_contention_errors(t *testing.T) 
 }
 
 func Test_Store_failed_write_keeps_existing_state_and_leaves_no_temp_file(t *testing.T) {
-	paths := testPaths(t)
-	store := NewStore(paths)
-	initial := TokenState{AccessToken: "initial-access-token"}
-	require.NoError(t, store.SaveTokenState(context.Background(), "", initial))
-	var original syscall.Rlimit
-	require.NoError(t, syscall.Getrlimit(syscall.RLIMIT_FSIZE, &original))
-	limited := original
-	limited.Cur = 0
-	require.NoError(t, syscall.Setrlimit(syscall.RLIMIT_FSIZE, &limited))
-	restore := func() { require.NoError(t, syscall.Setrlimit(syscall.RLIMIT_FSIZE, &original)) }
-	t.Cleanup(restore)
+	runInChildProcess(t, func(t *testing.T) {
+		paths := testPaths(t)
+		store := NewStore(paths)
+		initial := TokenState{AccessToken: "initial-access-token"}
+		require.NoError(t, store.SaveTokenState(context.Background(), "", initial))
+		restore := limitFileSizeToZero(t)
 
-	err := store.SaveTokenState(context.Background(), "", TokenState{AccessToken: "new-access-token"})
-	restore()
+		err := store.SaveTokenState(context.Background(), "", TokenState{AccessToken: "new-access-token"})
+		restore()
 
-	require.ErrorIs(t, err, syscall.EFBIG)
-	require.ErrorContains(t, err, "write auth token state "+paths.TokenPath)
-	state, err := store.Load(context.Background())
-	require.NoError(t, err)
-	require.Equal(t, initial, state.Token)
-	entries, err := os.ReadDir(filepath.Dir(paths.TokenPath))
-	require.NoError(t, err)
-	names := make([]string, 0, len(entries))
-	for _, entry := range entries {
-		names = append(names, entry.Name())
-	}
-	require.Equal(t, []string{tokenFileName, tokenFileName + ".lock"}, names)
+		require.ErrorIs(t, err, syscall.EFBIG)
+		require.ErrorContains(t, err, "write auth token state "+paths.TokenPath)
+		state, err := store.Load(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, initial, state.Token)
+		entries, err := os.ReadDir(filepath.Dir(paths.TokenPath))
+		require.NoError(t, err)
+		names := make([]string, 0, len(entries))
+		for _, entry := range entries {
+			names = append(names, entry.Name())
+		}
+		require.Equal(t, []string{tokenFileName, tokenFileName + ".lock"}, names)
+	})
 }
 
 func Test_Store_reports_temp_file_creation_error(t *testing.T) {
