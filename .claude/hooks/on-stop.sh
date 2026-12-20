@@ -15,6 +15,8 @@ shared_main_checkout=false
 
 # Every go command runs offline in a fixed environment, set by go_ready: GOENV=off with the caller's caches passed
 # on, GOFLAGS=-mod=readonly in place of the caller's GOFLAGS, no go.work, no module or toolchain download.
+# GOTOOLCHAIN=auto with GOPROXY=off still switches to a newer toolchain that go.mod asks for when the module cache
+# already holds it.
 go_env=()
 # Why Go cannot run the checks offline in the checkout at hand, or nothing.
 go_missing=''
@@ -49,8 +51,8 @@ programs_for() {
 }
 
 # Sets go_env, and sets go_missing and missing_tools_hint when Go cannot run the checks offline in checkout $1:
-# its go is older than go.mod asks for, or the module cache lacks a module that the code, its tests or the
-# generators need. The probe recognises only these setup problems, by Go's own messages. Anything else, a source
+# go.mod asks for a Go toolchain that is neither the go on PATH nor in the module cache, or the module cache lacks
+# a module that the code, its tests or the generators need. The probe recognises only these setup problems, by Go's own messages. Anything else, a source
 # error or a probe that ran out of time included, is left to the checks, so a source error still fails a check and
 # the time limit is still reported.
 go_ready() {
@@ -66,7 +68,7 @@ go_ready() {
       >"$scratch/go-caches" 2>/dev/null && mapfile -t caches <"$scratch/go-caches" && ((${#caches[@]} == 3)); then
       go_env+=(GOENV=off GOCACHE="${caches[0]}" GOMODCACHE="${caches[1]}" GOPATH="${caches[2]}")
     fi
-    go_env+=(GOFLAGS=-mod=readonly GOWORK=off GOTOOLCHAIN=local GOPROXY=off GONOPROXY= GOPRIVATE= GONOSUMDB=)
+    go_env+=(GOFLAGS=-mod=readonly GOWORK=off GOTOOLCHAIN=auto GOPROXY=off GONOPROXY= GOPRIVATE= GONOSUMDB=)
   fi
   cd -- "$top" || return 1
   : >"$scratch/go-probe"
@@ -78,9 +80,9 @@ go_ready() {
     if $out_of_time; then return 0; fi
     ((status == 0)) || break
   done
-  if reason=$(grep -m 1 -oE 'go\.mod requires go >= [^ ]+ \(running go [^;]+; GOTOOLCHAIN=local\)' "$scratch/go-probe"); then
+  if reason=$(grep -m 1 -oE 'download go[^ ]+ for [^:]+: toolchain not available' "$scratch/go-probe"); then
     go_missing=$reason
-    missing_tools_hint="$reason; the checks never download a toolchain, so put a newer Go on PATH"
+    missing_tools_hint="go.mod asks for a Go toolchain that is neither the go on PATH nor in the module cache ($reason); the checks never download one, so run a go command in the checkout once with the network on, or put that Go on PATH"
   elif reason=$(grep -m 1 -E 'module lookup disabled by GOPROXY=off' "$scratch/go-probe"); then
     go_missing=$reason
     missing_tools_hint="the module cache lacks a module the checks need ($reason); the checks never download, so run go mod download and go list -deps tool in the checkout"
