@@ -13,11 +13,13 @@ set -Euo pipefail
 # No main checkout here is shared between sessions, so every checkout the session worked in is checked whole.
 shared_main_checkout=false
 
-# Every go command runs offline in a fixed environment, set by go_ready: GOENV=off with the caller's caches passed
+# Every go command runs in a fixed environment, set by go_ready: GOENV=off with the caller's cache locations passed
 # on, GOFLAGS=-mod=readonly in place of the caller's GOFLAGS, no go.work, no module or toolchain download.
 # GOTOOLCHAIN=auto with GOPROXY=off still switches to a newer toolchain that go.mod asks for when the module cache
-# already holds it.
+# already holds it; Go may then still ask the checksum database to verify that toolchain.
 go_env=()
+# Set when go env could not report the cache locations; the checks then do not run.
+go_caches_unknown=false
 # Why Go cannot run the checks offline in the checkout at hand, or nothing.
 go_missing=''
 
@@ -50,11 +52,12 @@ programs_for() {
   echo go
 }
 
-# Sets go_env, and sets go_missing and missing_tools_hint when Go cannot run the checks offline in checkout $1:
-# go.mod asks for a Go toolchain that is neither the go on PATH nor in the module cache, or the module cache lacks
-# a module that the code, its tests or the generators need. The probe recognises only these setup problems, by Go's own messages. Anything else, a source
-# error or a probe that ran out of time included, is left to the checks, so a source error still fails a check and
-# the time limit is still reported.
+# Sets go_env, and sets go_missing and missing_tools_hint when Go cannot run the checks in checkout $1: go env
+# could not report the cache locations, go.mod asks for a Go toolchain that is neither the go on PATH nor in the
+# module cache, or the module cache lacks a module that the code, its tests, genqlient or the two generator scripts
+# need. The probe recognises only these setup problems, by Go's own messages. Anything else, a source error or a
+# probe that ran out of time included, is left to the checks, so a source error still fails a check and the time
+# limit is still reported.
 go_ready() {
   local top=$1 go probe status reason
   local -a caches=()
@@ -62,17 +65,29 @@ go_ready() {
   missing_tools_hint='go is not on the PATH of the Claude Code process; start Claude from a shell that has Go'
   go=$(command -v go) || return 0
   if ((${#go_env[@]} == 0)); then
-    # The caches come from the caller's go env, which GOENV=off then hides from every check.
-    go_env=(env)
-    if budget env GOFLAGS= GOTOOLCHAIN=local GOPROXY=off "$go" -C "$scratch" env GOCACHE GOMODCACHE GOPATH \
-      >"$scratch/go-caches" 2>/dev/null && mapfile -t caches <"$scratch/go-caches" && ((${#caches[@]} == 3)); then
-      go_env+=(GOENV=off GOCACHE="${caches[0]}" GOMODCACHE="${caches[1]}" GOPATH="${caches[2]}")
+    # The cache locations come from the caller's go env, which GOENV=off then hides from every check.
+    go_env=(env GOENV=off)
+    if budget env GOFLAGS= GOTOOLCHAIN=local GOPROXY=off GOTELEMETRY=off "$go" -C "$scratch" env GOCACHE \
+      GOMODCACHE GOPATH >"$scratch/go-caches" 2>/dev/null && mapfile -t caches <"$scratch/go-caches" &&
+      ((${#caches[@]} == 3)); then
+      go_env+=(GOCACHE="${caches[0]}" GOMODCACHE="${caches[1]}" GOPATH="${caches[2]}")
+    elif ! $out_of_time; then
+      go_caches_unknown=true
     fi
-    go_env+=(GOFLAGS=-mod=readonly GOWORK=off GOTOOLCHAIN=auto GOPROXY=off GONOPROXY= GOPRIVATE= GONOSUMDB=)
+    go_env+=(GOFLAGS=-mod=readonly GOWORK=off GOTOOLCHAIN=auto GOPROXY=off GONOPROXY= GOPRIVATE= GONOSUMDB=
+      GOTELEMETRY=off)
+  fi
+  # A discovery that ran out of time is left to the checks, which then report the time limit.
+  if $out_of_time; then return 0; fi
+  if $go_caches_unknown; then
+    go_missing='its cache locations'
+    missing_tools_hint='go env GOCACHE GOMODCACHE GOPATH failed, so the checks would not find your caches'
+    return 0
   fi
   cd -- "$top" || return 1
   : >"$scratch/go-probe"
-  for probe in "list -deps -test ./..." "list -deps tool" "list -deps internal/client/internal/gql/exportgen.go" \
+  for probe in "list -deps -test ./..." "list -deps github.com/Khan/genqlient" \
+    "list -deps internal/client/internal/gql/exportgen.go" \
     "list -deps scripts/linear_input_binding_check.go"; do
     status=0
     # shellcheck disable=SC2086 # each probe is a fixed list of words
@@ -85,7 +100,7 @@ go_ready() {
     missing_tools_hint="go.mod asks for a Go toolchain that is neither the go on PATH nor in the module cache ($reason); the checks never download one, so run a go command in the checkout once with the network on, or put that Go on PATH"
   elif reason=$(grep -m 1 -E 'module lookup disabled by GOPROXY=off' "$scratch/go-probe"); then
     go_missing=$reason
-    missing_tools_hint="the module cache lacks a module the checks need ($reason); the checks never download, so run go mod download and go list -deps tool in the checkout"
+    missing_tools_hint="the module cache lacks a module that the code, its tests, genqlient or the generator scripts need ($reason); the checks never download, so run go mod download in the checkout"
   fi
   return 0
 }
