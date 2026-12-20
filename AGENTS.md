@@ -17,6 +17,7 @@ Run repository tasks through the pinned Go tool dependency: `go tool task <task>
 - `go tool task ci` — local gate before any PR.
 - `go tool task coverage` — enforces **100% hand-written statement coverage** for product code. Not part of `task ci`; run it separately and keep new product code fully covered.
 - `go tool task fmt` — gofumpt + goimports (NOT plain gofmt); this is the mutating formatter.
+- At the end of each turn the Stop hook `.claude/hooks/on-stop.sh` runs `go build ./...`, `go vet ./...`, `go test ./...` (no build tags) and the generated-client check, on a copy of the module, in each checkout the session worked in that differs from `master`. A failure keeps the turn going for up to three stops in a row. The hook lets Claude stop with a notice when the failing files did not change, `go` is not on the PATH Claude Code started with, or its 55 s limit ran out, so a finished turn does not prove the checks passed. It replaces no gate: `go tool task ci`, `go tool task coverage` and CI still decide.
 
 ## Generated GraphQL client
 
