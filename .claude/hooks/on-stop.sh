@@ -97,14 +97,29 @@ run_checks() {
   run_check "go build" "${go_env[@]}" "$tools/go" build ./...
   run_check "go vet" "${go_env[@]}" "$tools/go" vet ./...
   run_check "go test" "${go_env[@]}" "$tools/go" test -count=1 ./...
-  # The generated GraphQL client must match its operations and the vendored schema. go generate rewrites files, so
-  # it runs on a copy of the module in the scratch folder and never writes to the checkout. Exit 125 marks a copy
-  # that failed, which run_check reports as a check that could not start.
+  # The generated-client check of Taskfile.yml: both generated files are tracked and the legacy client is absent
+  # and untracked, in the checkout; the regenerated client matches the committed one; the input bindings hold. go
+  # generate rewrites files, so the regeneration and the binding check run on a copy of the module in the scratch
+  # folder and never write to the checkout. Exit 125 marks a git lookup or a copy that failed, which run_check
+  # reports as a check that could not start; a file that is not tracked is a failed check.
   # shellcheck disable=SC2016 # the script's variables expand in the inner bash
   run_check "generated client" "${go_env[@]}" bash -c '
     go=$1 copy=$2
     generated=(internal/client/internal/gql/generated.go internal/client/internal/gql/exports.go)
+    legacy=internal/client/generated.go
     status=0
+    for file in "${generated[@]}"; do
+      tracked=$(git ls-files -- "$file") || exit 125
+      if [[ -z $tracked ]]; then
+        echo "$file is not tracked: git add it"
+        status=1
+      fi
+    done
+    tracked=$(git ls-files -- "$legacy") || exit 125
+    if [[ -e $legacy || -n $tracked ]]; then
+      echo "$legacy must be absent and untracked: the client is generated into internal/client/internal/gql"
+      status=1
+    fi
     mkdir -p -- "$copy/scripts" &&
       cp -a -- go.mod go.sum internal "$copy/" &&
       cp -a -- scripts/linear_input_binding_check.go "$copy/scripts/" || exit 125
