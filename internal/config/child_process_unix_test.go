@@ -14,8 +14,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// childTestEnv holds the name of the test a child test process runs. RLIMIT_FSIZE limits every write of a
-// process, including the test log and coverage files go test writes, so only a child process lowers it.
+// childTestEnv holds the name of the test a child test process runs. RLIMIT_FSIZE applies to the whole process,
+// so lowering it can also break the test log and coverage files go test writes; only a child process lowers it.
 const childTestEnv = "LINCTL_TEST_CHILD"
 
 // runInChildProcess runs body in a copy of the test binary that runs only the current test, so body may call
