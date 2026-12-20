@@ -67,11 +67,14 @@ go_ready() {
   if ((${#go_env[@]} == 0)); then
     # The cache locations come from the caller's go env, which GOENV=off then hides from every check.
     go_env=(env GOENV=off)
-    if budget env GOFLAGS= GOTOOLCHAIN=local GOPROXY=off GOTELEMETRY=off "$go" -C "$scratch" env GOCACHE \
-      GOMODCACHE GOPATH >"$scratch/go-caches" 2>/dev/null && mapfile -t caches <"$scratch/go-caches" &&
-      ((${#caches[@]} == 3)); then
+    status=0
+    budget env GOFLAGS= GOTOOLCHAIN=local GOPROXY=off GOTELEMETRY=off "$go" -C "$scratch" env GOCACHE GOMODCACHE \
+      GOPATH >"$scratch/go-caches" 2>/dev/null || status=$?
+    if ((status == 0)) && mapfile -t caches <"$scratch/go-caches" && ((${#caches[@]} == 3)); then
       go_env+=(GOCACHE="${caches[0]}" GOMODCACHE="${caches[1]}" GOPATH="${caches[2]}")
-    elif ! $out_of_time; then
+    elif ! $out_of_time && ((status < 125 || status > 127)); then
+      # A go that cannot start at all (exit 125 to 127) is left to the checks, which report it as a check that
+      # could not start.
       go_caches_unknown=true
     fi
     go_env+=(GOFLAGS=-mod=readonly GOWORK=off GOTOOLCHAIN=auto GOPROXY=off GONOPROXY= GOPRIVATE= GONOSUMDB=
