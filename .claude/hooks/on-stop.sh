@@ -39,11 +39,12 @@ programs_for() {
 
 # Runs the checks on the whole module in the checkout, which is the working directory. Each check goes through
 # run_check LABEL PROGRAM ARGUMENTS...; $tools is the folder that holds go. go test runs without build tags, so
-# the integration tests stay out, and relies on the test cache, so an unchanged package costs nothing.
+# the integration tests stay out. It runs uncached with -count=1, as go tool task test does: a cached run writes a
+# test log, and the tests that set the file size limit to zero can make that write, and so the run, fail.
 run_checks() {
   run_check "go build" "$tools/go" build ./...
   run_check "go vet" "$tools/go" vet ./...
-  run_check "go test" "$tools/go" test ./...
+  run_check "go test" "$tools/go" test -count=1 ./...
   # The generated GraphQL client must match its operations and the vendored schema. go generate rewrites files, so
   # it runs on a copy of the module in the scratch folder and never writes to the checkout. Exit 125 marks a copy
   # that failed, which run_check reports as a check that could not start.
