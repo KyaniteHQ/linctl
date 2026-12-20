@@ -13,14 +13,24 @@ set -Euo pipefail
 # No main checkout here is shared between sessions, so every checkout the session worked in is checked whole.
 shared_main_checkout=false
 
-# Prints the folder that holds the go found on PATH, or nothing when there is none, so the preflight reports go as
-# missing.
+# Every go command runs offline in a fixed environment, set by go_ready: GOENV=off with the caller's caches passed
+# on, GOFLAGS=-mod=readonly in place of the caller's GOFLAGS, no go.work, no module or toolchain download.
+go_env=()
+# Why Go cannot run the checks offline in the checkout at hand, or nothing.
+go_missing=''
+
+# Prints the folder that holds the go found on PATH. When there is none, or go_missing is set, it prints a folder
+# without go, so the preflight reports go as missing.
 tools_dir() {
   local go
-  if go=$(command -v go); then dirname -- "$go"; fi
+  if [[ -z $go_missing ]] && go=$(command -v go); then
+    dirname -- "$go"
+  else
+    printf '%s\n' "$scratch/go-unavailable"
+  fi
 }
 
-missing_tools_hint='go is not on the PATH of the Claude Code process; start Claude from a shell that has Go'
+missing_tools_hint=''
 
 # Prints the programs the checks need. The checks read the whole module, so they run whenever the checkout differs
 # from its merge base with the default branch in any way, deleted files included, and not at all when it does
@@ -34,29 +44,72 @@ programs_for() {
     if ((status == 0)); then return 0; fi
     if ((status != 1)); then return 1; fi
   fi
+  go_ready "$top" || return 1
   echo go
 }
 
+# Sets go_env, and sets go_missing and missing_tools_hint when Go cannot run the checks offline in checkout $1:
+# its go is older than go.mod asks for, or the module cache lacks a module that the code, its tests or the
+# generators need. The probe recognises only these setup problems, by Go's own messages. Anything else, a source
+# error or a probe that ran out of time included, is left to the checks, so a source error still fails a check and
+# the time limit is still reported.
+go_ready() {
+  local top=$1 go probe status reason
+  local -a caches=()
+  go_missing=''
+  missing_tools_hint='go is not on the PATH of the Claude Code process; start Claude from a shell that has Go'
+  go=$(command -v go) || return 0
+  if ((${#go_env[@]} == 0)); then
+    # The caches come from the caller's go env, which GOENV=off then hides from every check.
+    go_env=(env)
+    if budget env GOFLAGS= GOTOOLCHAIN=local GOPROXY=off "$go" -C "$scratch" env GOCACHE GOMODCACHE GOPATH \
+      >"$scratch/go-caches" 2>/dev/null && mapfile -t caches <"$scratch/go-caches" && ((${#caches[@]} == 3)); then
+      go_env+=(GOENV=off GOCACHE="${caches[0]}" GOMODCACHE="${caches[1]}" GOPATH="${caches[2]}")
+    fi
+    go_env+=(GOFLAGS=-mod=readonly GOWORK=off GOTOOLCHAIN=local GOPROXY=off GONOPROXY= GOPRIVATE= GONOSUMDB=)
+  fi
+  cd -- "$top" || return 1
+  : >"$scratch/go-probe"
+  for probe in "list -deps -test ./..." "list -deps tool" "list -deps internal/client/internal/gql/exportgen.go" \
+    "list -deps scripts/linear_input_binding_check.go"; do
+    status=0
+    # shellcheck disable=SC2086 # each probe is a fixed list of words
+    budget "${go_env[@]}" "$go" $probe >/dev/null 2>>"$scratch/go-probe" </dev/null || status=$?
+    if $out_of_time; then return 0; fi
+    ((status == 0)) || break
+  done
+  if reason=$(grep -m 1 -oE 'go\.mod requires go >= [^ ]+ \(running go [^;]+; GOTOOLCHAIN=local\)' "$scratch/go-probe"); then
+    go_missing=$reason
+    missing_tools_hint="$reason; the checks never download a toolchain, so put a newer Go on PATH"
+  elif reason=$(grep -m 1 -E 'module lookup disabled by GOPROXY=off' "$scratch/go-probe"); then
+    go_missing=$reason
+    missing_tools_hint="the module cache lacks a module the checks need ($reason); the checks never download, so run go mod download and go list -deps tool in the checkout"
+  fi
+  return 0
+}
+
 # Runs the checks on the whole module in the checkout, which is the working directory. Each check goes through
-# run_check LABEL PROGRAM ARGUMENTS...; $tools is the folder that holds go. go test runs without build tags, so
-# the integration tests stay out. It runs uncached with -count=1, as go tool task test does: a cached run writes a
-# test log, and the tests that set the file size limit to zero can make that write, and so the run, fail.
+# run_check LABEL PROGRAM ARGUMENTS...; $tools is the folder that holds go, and every go runs under go_env. go test
+# runs without build tags, so the integration tests stay out. It runs uncached with -count=1, as go tool task test
+# does: a cached run writes a test log, and the tests that set the file size limit to zero can make that write,
+# and so the run, fail.
 run_checks() {
-  run_check "go build" "$tools/go" build ./...
-  run_check "go vet" "$tools/go" vet ./...
-  run_check "go test" "$tools/go" test -count=1 ./...
+  run_check "go build" "${go_env[@]}" "$tools/go" build ./...
+  run_check "go vet" "${go_env[@]}" "$tools/go" vet ./...
+  run_check "go test" "${go_env[@]}" "$tools/go" test -count=1 ./...
   # The generated GraphQL client must match its operations and the vendored schema. go generate rewrites files, so
   # it runs on a copy of the module in the scratch folder and never writes to the checkout. Exit 125 marks a copy
   # that failed, which run_check reports as a check that could not start.
   # shellcheck disable=SC2016 # the script's variables expand in the inner bash
-  run_check "generated client" bash -c '
+  run_check "generated client" "${go_env[@]}" bash -c '
     go=$1 copy=$2
+    generated=(internal/client/internal/gql/generated.go internal/client/internal/gql/exports.go)
+    status=0
     mkdir -p -- "$copy/scripts" &&
       cp -a -- go.mod go.sum internal "$copy/" &&
       cp -a -- scripts/linear_input_binding_check.go "$copy/scripts/" || exit 125
     (cd -- "$copy" && "$go" generate ./internal/client) || exit
-    status=0
-    for file in internal/client/internal/gql/generated.go internal/client/internal/gql/exports.go; do
+    for file in "${generated[@]}"; do
       if ! git diff --no-index --stat -- "$file" "$copy/$file"; then
         echo "$file does not match internal/client/operations and the schema: run go generate ./... and commit it"
         status=1
