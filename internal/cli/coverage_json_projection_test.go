@@ -50,6 +50,16 @@ func Test_CliOutputHelpers_cover_json_projection_and_sort_edges(t *testing.T) {
 	_, err = projectJSONFieldsWithCollectionKey(map[string]any{"identifier": "LIT-1"}, "missing", "")
 	require.ErrorContains(t, err, "field \"missing\" is not present")
 
+	// The error names the fields the output does have, so a caller can correct the
+	// request without a second look at the documentation.
+	_, err = projectJSONFieldsWithCollectionKey(map[string]any{"title": "A", "identifier": "LIT-1"}, "name", "")
+	require.ErrorContains(t, err, `field "name" is not present (available: identifier, title)`)
+
+	_, err = projectJSONFieldsWithCollectionKey(
+		map[string]any{"state": map[string]any{"name": "Todo", "id": "s1"}}, "state.title", "",
+	)
+	require.ErrorContains(t, err, `field "title" is not present (available: id, name)`)
+
 	_, err = projectJSONFieldsWithCollectionKey(map[string]any{"state": "Todo"}, "state.name", "")
 	require.ErrorContains(t, err, "field \"state\" is not an object")
 
