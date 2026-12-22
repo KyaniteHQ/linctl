@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
+	"slices"
 	"sort"
 	"strings"
 
@@ -374,7 +376,10 @@ func projectCollectionKey(raw map[string]any, paths [][]string, key string) (map
 func copyJSONPath(source map[string]any, destination map[string]any, path []string) error {
 	value, ok := source[path[0]]
 	if !ok {
-		return fmt.Errorf("project json fields: field %q is not present", strings.Join(path, "."))
+		return fmt.Errorf(
+			"project json fields: field %q is not present (available: %s)",
+			strings.Join(path, "."), strings.Join(slices.Sorted(maps.Keys(source)), ", "),
+		)
 	}
 	if len(path) == 1 {
 		destination[path[0]] = value
